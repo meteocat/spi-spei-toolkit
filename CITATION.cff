@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as follows."
+type: software
+
+title: "SPI & SPEI Calculation Toolkit"
+
+abstract: "A Python toolkit for the calculation of the Standardized Precipitation Index (SPI) and the Standardized Precipitation Evapotranspiration Index (SPEI)."
+
+repository-code: "https://github.com/meteocat/spi-spei-toolkit"
+
+license: "GPL-3.0-only"
+
+version: "1.0.0"
+
+authors:
+  - family-names: "Cortès Simó"
+  - given-names: "Maria"
