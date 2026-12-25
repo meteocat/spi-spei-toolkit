@@ -197,16 +197,21 @@ def calculate_spi(data:pd.Series,dist_name:str,params:tuple)->pd.Series:
 
     Returns:
         pd.Series: SPI time series.
-    """   
+    """
+    if len(data) == 0:
+        return pd.Series(dtype=float, index=data.index)
+
     if (dist_name == "gamma"):
         prob_zero = len(data[data==0])/len(data)
-        data[(data>0)&(data<1)] = 1  
-        cdf = getattr(scs, dist_name).cdf(data,*params)
+        adjusted_data = data.where(~((data > 0) & (data < 1)), 1)
+        cdf = getattr(scs, dist_name).cdf(adjusted_data,*params)
         cdf = prob_zero + (1 - prob_zero)*cdf
     else:
         cdf = getattr(scs, dist_name).cdf(data,*params)
-        cdf = np.where(cdf == 0, 1e-6, cdf)
-        
+
+    cdf = np.where(cdf == 0, 1e-6, cdf)
+    cdf = np.where(cdf == 1, 1 - 1e-6, cdf)
+
     spi = scs.norm.ppf(cdf,loc=0,scale=1)
     spi = pd.Series(spi,index=data.index)
     return spi
@@ -215,7 +220,7 @@ def calculate_spi(data:pd.Series,dist_name:str,params:tuple)->pd.Series:
 
 # --- SPI (grid)
 def calculate_spi_grid(data:xr.DataArray,dist_name:str,
-                        params:xr.Dataset)->pd.Series:
+                        params:xr.Dataset)->xr.Dataset:
     """
     Compute the SPI index for grid-based data.
 
@@ -226,20 +231,21 @@ def calculate_spi_grid(data:xr.DataArray,dist_name:str,
 
     Returns:
         xr.Dataset: SPI grid.
-    """ 
+    """
     if (dist_name == "gamma"):
         prob_zero = (data == 0).mean(dim="date").broadcast_like(data)
-        data = data.where(data >= 1, 1) 
+        adjusted_data = data.where(~((data > 0) & (data < 1)), 1)
 
-        cdf = getattr(scs, dist_name).cdf(data,params["shape"], 
+        cdf = getattr(scs, dist_name).cdf(adjusted_data,params["shape"], 
                                           params["location"],params["scale"])
         cdf = prob_zero + (1 - prob_zero)*cdf 
     else: 
         cdf = getattr(scs, dist_name).cdf(data,params["shape"],
                                           params["location"],params["scale"])
-        cdf = xr.where(cdf == 0, 1e-6, cdf)
-        cdf = xr.where(cdf == 1, 1 - 1e-6, cdf)
-        
+
+    cdf = xr.where(cdf == 0, 1e-6, cdf)
+    cdf = xr.where(cdf == 1, 1 - 1e-6, cdf)
+
     spi = scs.norm.ppf(cdf,loc=0,scale=1)
     spi_grid = xr.DataArray(spi, dims=["date", "lat", "lon"],
                              coords={"date": data.date.values,
